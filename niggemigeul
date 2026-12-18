@@ -1,0 +1,266 @@
+--!optimize 2
+--═════════════════════════════════════════════════════════════════
+--  EVENT-HORIZON CLIENT LOBOTOMY (1 FPS • 0% GPU • ~0.1% CPU)
+--  CẢNH BÁO CỰC ĐỘ: Đóng băng vật lý, xóa sạch thế giới & ngắt RenderStepped
+--  Phím [F8]: Bật / Tắt màn hình & Mở khóa di chuyển (Mặc định: KHÓA CỨNG + 1 FPS)
+--═════════════════════════════════════════════════════════════════
+
+local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
+local Players = game:GetService("Players")
+local StarterGui = game:GetService("StarterGui")
+local SoundService = game:GetService("SoundService")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local VirtualUser = game:GetService("VirtualUser")
+
+local LocalPlayer = Players.LocalPlayer
+local Terrain = Workspace:FindFirstChildOfClass("Terrain")
+
+--──────────────────── Cache API Executor ────────────────────
+local getgenv_fn = type(getgenv) == "function" and getgenv or nil
+local setfpscap_fn = type(setfpscap) == "function" and setfpscap or nil
+local sethidden_fn = type(sethiddenproperty) == "function" and sethiddenproperty or nil
+local getconns_fn = type(getconnections) == "function" and getconnections or nil
+local ENV = getgenv_fn and getgenv_fn() or _G
+
+if type(ENV.__HORIZON_STOP) == "function" then
+    pcall(ENV.__HORIZON_STOP)
+end
+
+local RUNNING = true
+local LOBOTOMY_ACTIVE = true
+local CONNS = {}
+
+local function setCharacterAnchored(state)
+    local char = LocalPlayer and LocalPlayer.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if hrp and hrp:IsA("BasePart") then
+        hrp.Anchored = state
+    end
+end
+
+ENV.__HORIZON_STOP = function()
+    RUNNING = false
+    pcall(function() RunService:Set3dRenderingEnabled(true) end)
+    if setfpscap_fn then pcall(setfpscap_fn, 60) end
+    setCharacterAnchored(false)
+    for i = 1, #CONNS do
+        pcall(function() CONNS[i]:Disconnect() end)
+    end
+    table.clear(CONNS)
+end
+
+local function track(conn)
+    CONNS[#CONNS + 1] = conn
+    return conn
+end
+
+--──────────────────── Phím tắt F8 chuyển đổi tức thì ────────────────────
+local function syncHorizonState()
+    pcall(function() RunService:Set3dRenderingEnabled(not LOBOTOMY_ACTIVE) end)
+    if setfpscap_fn then
+        -- 1 FPS: Mức thấp nhất tuyệt đối mà luồng mạng Roblox còn thở được
+        pcall(setfpscap_fn, LOBOTOMY_ACTIVE and 1 or 60)
+    end
+    setCharacterAnchored(LOBOTOMY_ACTIVE)
+end
+
+track(UserInputService.InputBegan:Connect(function(input)
+    if input.KeyCode == Enum.KeyCode.F8 then
+        LOBOTOMY_ACTIVE = not LOBOTOMY_ACTIVE
+        syncHorizonState()
+    end
+end))
+
+--──────────────────── Tích hợp Anti-AFK (Vì chỉ còn 1 FPS nên rất cần) ────────────────────
+track(LocalPlayer.Idled:Connect(function()
+    pcall(function()
+        VirtualUser:CaptureController()
+        VirtualUser:ClickButton2(Vector2.new())
+    end)
+end))
+
+--──────────────────── 1. Ngắt toàn bộ vòng lặp RenderStepped của Game ────────────────────
+local function killRenderLoops()
+    if not getconns_fn then return end
+    pcall(function()
+        for _, conn in ipairs(getconns_fn(RunService.RenderStepped)) do
+            -- Chỉ tắt các kết nối của game, giữ nguyên kết nối hệ thống/executor
+            if conn.Function and not isexecutorclosure(conn.Function) then
+                conn:Disable()
+            end
+        end
+    end)
+end
+
+--──────────────────── 2. Khóa chặt Engine C++ xuống mức tối thiểu ────────────────────
+local function lockEngineToZero()
+    syncHorizonState()
+
+    pcall(function()
+        local gs = UserSettings().GameSettings
+        gs.SavedQualityLevel = Enum.SavedQualitySetting.QualityLevel1
+        gs.MasterVolume = 0
+    end)
+
+    pcall(function()
+        local render = settings().Rendering
+        render.QualityLevel = Enum.QualityLevel.Level01
+        render.MeshPartDetailLevel = Enum.MeshPartDetailLevel.Level04
+        render.Antialiasing = false
+        render.EagerBulkExecution = false
+        pcall(function() render.RenderScale = 0.001 end)
+    end)
+
+    pcall(function()
+        local phys = settings().Physics
+        phys.AllowSleep = true
+        phys.PhysicsEnvironmentalThrottle = Enum.EnviromentalPhysicsThrottle.Always
+        phys.ThrottleAdjustTime = 0
+    end)
+
+    if sethidden_fn then
+        pcall(sethidden_fn, Lighting, "Technology", Enum.Technology.Compatibility)
+        pcall(sethidden_fn, Workspace, "StreamingEnabled", true)
+        pcall(sethidden_fn, Workspace, "InterpolationThrottling", Enum.InterpolationThrottlingMode.Enabled)
+        pcall(sethidden_fn, Workspace, "ClientAnimatorThrottling", Enum.ClientAnimatorThrottlingMode.Enabled)
+        pcall(sethidden_fn, Workspace, "PhysicsSteppingMethod", Enum.PhysicsSteppingMethod.Fixed)
+    end
+end
+
+--──────────────────── 3. Xóa sạch GUI, Camera & Môi trường ────────────────────
+local function wipeClientVisuals()
+    pcall(function() StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, false) end)
+
+    if LocalPlayer then
+        local pg = LocalPlayer:FindFirstChild("PlayerGui")
+        if pg then
+            for _, gui in ipairs(pg:GetChildren()) do
+                pcall(function() gui:Destroy() end)
+            end
+        end
+    end
+
+    local cam = Workspace.CurrentCamera
+    if cam then
+        cam.CameraType = Enum.CameraType.Scriptable
+        cam.FieldOfView = 1
+        cam.CFrame = CFrame.new(0, -999999, 0)
+    end
+
+    Lighting.GlobalShadows = false
+    Lighting.Brightness = 0
+    Lighting.FogEnd = 0.1
+    for _, child in ipairs(Lighting:GetChildren()) do
+        pcall(function() child:Destroy() end)
+    end
+
+    if not Terrain or not Terrain.Parent then
+        Terrain = Workspace:FindFirstChildOfClass("Terrain")
+    end
+    if Terrain then
+        pcall(function() Terrain:Clear() end)
+    end
+end
+
+--──────────────────── 4. Xóa sổ người chơi khác & mọi đối tượng thừa ────────────────────
+local function purgeOtherPlayers()
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= LocalPlayer and p.Character then
+            pcall(function() p.Character:Destroy() end)
+        end
+    end
+end
+
+local function horizonStrip(obj)
+    local myChar = LocalPlayer and LocalPlayer.Character
+    if myChar and obj:IsDescendantOf(myChar) then
+        if obj:IsA("Accessory") or obj:IsA("Shirt") or obj:IsA("Pants") or obj:IsA("ShirtGraphic") or obj:IsA("Decal") or obj:IsA("Animator") then
+            pcall(function() obj:Destroy() end)
+        end
+        return
+    end
+
+    -- Xóa vĩnh viễn mọi thứ không phải khối va chạm tĩnh
+    if obj:IsA("BasePart") then
+        if not obj.CanCollide and not obj.CanTouch then
+            pcall(function() obj:Destroy() end)
+            return
+        end
+        obj.CastShadow = false
+        obj.Reflectance = 0
+        obj.Material = Enum.Material.SmoothPlastic
+        obj.LocalTransparencyModifier = 1
+        if obj:IsA("MeshPart") then
+            obj.TextureID = ""
+            obj.DoubleSided = false
+            obj.RenderFidelity = Enum.RenderFidelity.Performance
+        end
+        return
+    end
+
+    -- Mọi thứ khác (UI, Sound, VFX, Decal, Light, Mesh, Animator) -> Destroy ngay lập tức
+    if obj:IsA("Decal") or obj:IsA("Texture") or obj:IsA("SurfaceAppearance")
+        or obj:IsA("ParticleEmitter") or obj:IsA("Beam") or obj:IsA("Trail")
+        or obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles")
+        or obj:IsA("Highlight") or obj:IsA("PostEffect") or obj:IsA("Light")
+        or obj:IsA("Sound") or obj:IsA("SoundEffect")
+        or obj:IsA("BillboardGui") or obj:IsA("SurfaceGui") or obj:IsA("ScreenGui")
+        or obj:IsA("SpecialMesh") or obj:IsA("Animator")
+        or obj:IsA("ForceField") or obj:IsA("SelectionBox") or obj:IsA("SelectionSphere") then
+        pcall(function() obj:Destroy() end)
+    end
+end
+
+--──────────────────── Lắng nghe & Thực thi ────────────────────
+track(Workspace.DescendantAdded:Connect(horizonStrip))
+track(Lighting.ChildAdded:Connect(function(c) pcall(function() c:Destroy() end) end))
+
+if LocalPlayer then
+    local pg = LocalPlayer:WaitForChild("PlayerGui", 5)
+    if pg then
+        track(pg.ChildAdded:Connect(function(g) pcall(function() g:Destroy() end) end))
+    end
+    track(LocalPlayer.CharacterAdded:Connect(function()
+        task.wait(0.2)
+        setCharacterAnchored(LOBOTOMY_ACTIVE)
+    end))
+end
+
+lockEngineToZero()
+wipeClientVisuals()
+killRenderLoops()
+purgeOtherPlayers()
+
+for _, obj in ipairs(game:GetDescendants()) do
+    if obj:IsA("Sound") then
+        pcall(function() obj:Destroy() end)
+    end
+end
+
+task.spawn(function()
+    local all = Workspace:GetDescendants()
+    for i = 1, #all do
+        if not RUNNING then break end
+        if all[i].Parent then
+            horizonStrip(all[i])
+        end
+        if i % 1500 == 0 then
+            task.wait()
+        end
+    end
+end)
+
+-- Vòng lặp duy trì trạng thái ngủ đông mỗi 10 giây
+task.spawn(function()
+    while RUNNING do
+        task.wait(10)
+        if not RUNNING then break end
+        lockEngineToZero()
+        wipeClientVisuals()
+        killRenderLoops()
+        purgeOtherPlayers()
+        pcall(collectgarbage, "collect")
+    end
+end)
