@@ -1,18 +1,18 @@
+--!optimize 2
 --═════════════════════════════════════════════════════════════════
---  ULTRA LOW GRAPHICS v2  •  Giảm đồ hoạ cực mạnh / Boost FPS
+--  ULTRA LOW GRAPHICS v3 (Luau Optimized) • Giảm đồ hoạ & Boost FPS
 --═════════════════════════════════════════════════════════════════
 
 local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
-
 local Terrain = Workspace:FindFirstChildOfClass("Terrain")
 
 local CONFIG = {
     --═══ CHẤT LƯỢNG RENDER ═══
-    TARGET_GRAPHICS_QUALITY = Enum.SavedQualitySetting.QualityLevel1, -- MỚI: thấp nhất (bản cũ là 7)
-    FORCE_RENDER_QUALITY_LEVEL1 = true,  -- MỚI: settings().Rendering.QualityLevel = Level01
-    DISABLE_ANTIALIASING = true,         -- MỚI: tắt anti-aliasing
-    UNLOCK_FPS = false,                  -- MỚI: mở khoá FPS cap (nếu executor hỗ trợ)
+    TARGET_GRAPHICS_QUALITY = Enum.SavedQualitySetting.QualityLevel1,
+    FORCE_RENDER_QUALITY_LEVEL1 = true,
+    DISABLE_ANTIALIASING = true,
+    UNLOCK_FPS = false,
     FPS_CAP = 9999,
 
     --═══ ÁNH SÁNG ═══
@@ -22,7 +22,7 @@ local CONFIG = {
     FULLBRIGHT_BRIGHTNESS = 0,
     FULLBRIGHT_COLOR_SHIFT = Color3.new(0, 0, 0),
     FULLBRIGHT_EXPOSURE = 0,
-    FORCE_COMPATIBLE_LIGHTING = true,    -- MỚI: thử hạ Technology về Compatibility
+    FORCE_COMPATIBLE_LIGHTING = true,
 
     DISABLE_GLOBAL_SHADOWS = true,
     DISABLE_ENVIRONMENT_DIFFUSE = true,
@@ -30,26 +30,26 @@ local CONFIG = {
     DISABLE_PART_SHADOWS = true,
     DISABLE_REFLECTANCE = true,
     DISABLE_ALL_LIGHTS = true,
-    DISABLE_OUTLINES = true,             -- MỚI: Lighting.Outlines = false
+    DISABLE_OUTLINES = true,
 
     --═══ VẬT LIỆU / PART ═══
     SIMPLIFY_ALL_MATERIALS = true,
     FLAT_MATERIAL = Enum.Material.SmoothPlastic,
     REMOVE_MATERIAL_VARIANT = true,
     FLATTEN_GLASS = true,
-    OPAQUE_GLASS = false,                -- MỚI: kính -> đục hoàn toàn (mạnh hơn, đổi true nếu muốn)
-    FLATTEN_LEGACY_SURFACES = true,      -- MỚI: studs/inlet -> Smooth
+    OPAQUE_GLASS = false,
+    FLATTEN_LEGACY_SURFACES = true,
 
-    --═══ TEXTURE (MỚI: mạnh hơn bản cũ) ═══
+    --═══ TEXTURE ═══
     REMOVE_MESHPART_TEXTURES = true,
     REMOVE_SPECIALMESH_TEXTURES = true,
-    REMOVE_ALL_DECALS = true,            -- làm mờ toàn bộ Decal/Texture
-    REMOVE_VFX_TEXTURES = true,          -- xoá texture particle/beam/trail
+    REMOVE_ALL_DECALS = true,
+    REMOVE_VFX_TEXTURES = true,
     REMOVE_SURFACE_APPEARANCE = true,
 
     --═══ LOD / MESH ═══
-    FORCE_LOW_RENDER_FIDELITY = true,    -- MỚI: RenderFidelity = Performance
-    DISABLE_DOUBLE_SIDED_MESHES = true,  -- MỚI: MeshPart.DoubleSided = false
+    FORCE_LOW_RENDER_FIDELITY = true,
+    DISABLE_DOUBLE_SIDED_MESHES = true,
 
     --═══ HIỆU ỨNG MÔI TRƯỜNG ═══
     DISABLE_POST_EFFECTS = true,
@@ -61,15 +61,15 @@ local CONFIG = {
     DISABLE_TERRAIN_DECORATION = true,
     DISABLE_WATER_WAVES = true,
     DISABLE_WATER_REFLECTION = true,
-    CLEAR_TERRAIN = false,               -- MỚI: CỰC MẠNH - xoá sạch terrain (tự cân nhắc!)
+    CLEAR_TERRAIN = false,
 
     --═══ VFX ═══
     DISABLE_FIRE = true,
     DISABLE_SMOKE = true,
     DISABLE_SPARKLES = true,
-    DISABLE_ALL_PARTICLES = true,        -- MỚI: tắt hẳn mọi particle (bản cũ chỉ giảm)
-    DISABLE_BEAMS = true,                -- bản cũ: false
-    DISABLE_TRAILS = true,               -- bản cũ: false
+    DISABLE_ALL_PARTICLES = true,
+    DISABLE_BEAMS = true,
+    DISABLE_TRAILS = true,
 
     ENABLE_EXTREME_PARTICLE_REDUCTION = true,
     DISABLE_DUST = true,
@@ -88,7 +88,7 @@ local CONFIG = {
     DISABLE_FORCEFIELDS = true,
     DISABLE_SELECTION_EFFECTS = true,
 
-    --═══ GUI 3D (mặc định tắt vì ảnh hưởng gameplay) ═══
+    --═══ GUI 3D ═══
     HIDE_NAME_TAGS = false,
     HIDE_BILLBOARD_GUIS = false,
     HIDE_SURFACE_GUIS = false,
@@ -97,33 +97,29 @@ local CONFIG = {
     HIDE_ALMOST_INVISIBLE_PARTS = true,
     INVISIBLE_THRESHOLD = 0.985,
 
-    RENDER_DISTANCE_FOG = false,         -- MỚI: sương mù cắt tầm nhìn xa
+    RENDER_DISTANCE_FOG = false,
     FOG_START = 400,
     FOG_END = 1200,
 
-    TRY_ENABLE_STREAMING = false,        -- MỚI: thử bật streaming (thường bị chặn runtime)
+    TRY_ENABLE_STREAMING = false,
 
-    ENFORCE_INTERVAL = 0.5,
-    FULL_SWEEP_INTERVAL = 5,             -- MỚI: quét lại toàn bộ mỗi X giây
+    LIGHTING_ENFORCE_INTERVAL = 1.5, -- Ép lại ánh sáng/render mỗi 1.5s
+    FULL_SWEEP_INTERVAL = 20,        -- Quét sâu toàn map mỗi 20s (giãn cách để tránh khựng FPS)
 }
 
--- override tuỳ chọn từ ngoài: getgenv().ULTRA_LOW_GRAPHICS = { DISABLE_BEAMS = true, ... }
-if type(getgenv) == "function" and type(getgenv().ULTRA_LOW_GRAPHICS) == "table" then
-    for key, value in pairs(getgenv().ULTRA_LOW_GRAPHICS) do
+-- Override tuỳ chọn từ ngoài
+local getgenv_fn = type(getgenv) == "function" and getgenv or nil
+if getgenv_fn and type(getgenv_fn().ULTRA_LOW_GRAPHICS) == "table" then
+    for key, value in pairs(getgenv_fn().ULTRA_LOW_GRAPHICS) do
         CONFIG[key] = value
     end
 end
 
---──────────────────── Chống chạy trùng khi execute lại ────────────────────
-local ENV = (type(getgenv) == "function") and getgenv() or _G
+--──────────────────── Chống chạy trùng ────────────────────
+local ENV = getgenv_fn and getgenv_fn() or _G
 
 if type(ENV.__ULTRA_LOW_STOP) == "function" then
     pcall(ENV.__ULTRA_LOW_STOP)
-end
-if type(ENV.__ULTRA_LOW_CONNS) == "table" then
-    for _, conn in ipairs(ENV.__ULTRA_LOW_CONNS) do
-        pcall(function() conn:Disconnect() end)
-    end
 end
 
 local RUNNING = true
@@ -131,53 +127,72 @@ local CONNS = {}
 
 ENV.__ULTRA_LOW_STOP = function()
     RUNNING = false
-    for _, conn in ipairs(CONNS) do
-        pcall(function() conn:Disconnect() end)
+    for i = 1, #CONNS do
+        pcall(function() CONNS[i]:Disconnect() end)
     end
+    table.clear(CONNS)
 end
-ENV.__ULTRA_LOW_CONNS = CONNS
 
 local function track(conn)
-    table.insert(CONNS, conn)
+    CONNS[#CONNS + 1] = conn
     return conn
 end
 
---──────────────────── Helper ────────────────────
+--──────────────────── Cache hằng số & Hàm cục bộ ────────────────────
+local SmoothPlastic = Enum.Material.SmoothPlastic
+local GlassMaterial = Enum.Material.Glass
+local SmoothSurface = Enum.SurfaceType.Smooth
+local PerfFidelity = Enum.RenderFidelity.Performance
+local FlipbookNone = Enum.ParticleFlipbookLayout.None
+local FacingCamera = Enum.ParticleOrientation.FacingCamera
+local ZERO_VEC3 = Vector3.zero
+local ZERO_VEC2 = Vector2.zero
+local ZERO_NUM_SEQ = NumberSequence.new(0)
+local ZERO_NUM_RANGE = NumberRange.new(0, 0)
+
+local string_lower = string.lower
+local string_find = string.find
+local math_min = math.min
+local task_wait = task.wait
+
+local DUST_WORDS = {
+    "dust", "debris", "ash", "mist", "fog", "pollen", "sand", "dirt", "mote", "speck"
+}
+
 local function safe(fn)
     pcall(fn)
 end
 
-local function safeSet(object, property, value)
-    pcall(function()
-        object[property] = value
-    end)
-end
-
---──────────────────── Render settings ────────────────────
+--──────────────────── Render Settings ────────────────────
 local function applyRenderSettings()
     safe(function()
-        UserSettings().GameSettings.SavedQualityLevel = CONFIG.TARGET_GRAPHICS_QUALITY
+        local gameSettings = UserSettings().GameSettings
+        if gameSettings.SavedQualityLevel ~= CONFIG.TARGET_GRAPHICS_QUALITY then
+            gameSettings.SavedQualityLevel = CONFIG.TARGET_GRAPHICS_QUALITY
+        end
     end)
 
     if CONFIG.FORCE_RENDER_QUALITY_LEVEL1 then
         safe(function()
-            settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+            local render = settings().Rendering
+            if render.QualityLevel ~= Enum.QualityLevel.Level01 then
+                render.QualityLevel = Enum.QualityLevel.Level01
+            end
         end)
     end
 
     if CONFIG.DISABLE_ANTIALIASING then
         safe(function()
-            settings().Rendering.Antialiasing = false
+            local render = settings().Rendering
+            if render.Antialiasing then
+                render.Antialiasing = false
+            end
         end)
     end
 
     if CONFIG.UNLOCK_FPS then
-        safe(function()
-            settings().Rendering.FrameRateCap = CONFIG.FPS_CAP
-        end)
-        safe(function()
-            UserSettings().GameSettings.FramerateCap = CONFIG.FPS_CAP
-        end)
+        safe(function() settings().Rendering.FrameRateCap = CONFIG.FPS_CAP end)
+        safe(function() UserSettings().GameSettings.FramerateCap = CONFIG.FPS_CAP end)
         if type(setfpscap) == "function" then
             pcall(setfpscap, CONFIG.FPS_CAP)
         end
@@ -185,538 +200,380 @@ local function applyRenderSettings()
 end
 
 --──────────────────── Lighting ────────────────────
-local function forceFullBright()
-    if not CONFIG.ENABLE_FULLBRIGHT then
-        return
-    end
-
-    safeSet(Lighting, "GlobalShadows", false)
-    safeSet(Lighting, "Brightness", CONFIG.FULLBRIGHT_BRIGHTNESS)
-    safeSet(Lighting, "Ambient", CONFIG.FULLBRIGHT_AMBIENT)
-    safeSet(Lighting, "OutdoorAmbient", CONFIG.FULLBRIGHT_OUTDOOR_AMBIENT)
-    safeSet(Lighting, "ColorShift_Top", CONFIG.FULLBRIGHT_COLOR_SHIFT)
-    safeSet(Lighting, "ColorShift_Bottom", CONFIG.FULLBRIGHT_COLOR_SHIFT)
-    safeSet(Lighting, "ExposureCompensation", CONFIG.FULLBRIGHT_EXPOSURE)
-    safeSet(Lighting, "EnvironmentDiffuseScale", 0)
-    safeSet(Lighting, "EnvironmentSpecularScale", 0)
-    safeSet(Lighting, "ShadowSoftness", 0)
-end
-
 local function forceLighting()
-    forceFullBright()
+    if CONFIG.ENABLE_FULLBRIGHT then
+        if Lighting.GlobalShadows then Lighting.GlobalShadows = false end
+        if Lighting.Brightness ~= CONFIG.FULLBRIGHT_BRIGHTNESS then Lighting.Brightness = CONFIG.FULLBRIGHT_BRIGHTNESS end
+        if Lighting.Ambient ~= CONFIG.FULLBRIGHT_AMBIENT then Lighting.Ambient = CONFIG.FULLBRIGHT_AMBIENT end
+        if Lighting.OutdoorAmbient ~= CONFIG.FULLBRIGHT_OUTDOOR_AMBIENT then Lighting.OutdoorAmbient = CONFIG.FULLBRIGHT_OUTDOOR_AMBIENT end
+        if Lighting.ColorShift_Top ~= CONFIG.FULLBRIGHT_COLOR_SHIFT then Lighting.ColorShift_Top = CONFIG.FULLBRIGHT_COLOR_SHIFT end
+        if Lighting.ColorShift_Bottom ~= CONFIG.FULLBRIGHT_COLOR_SHIFT then Lighting.ColorShift_Bottom = CONFIG.FULLBRIGHT_COLOR_SHIFT end
+        if Lighting.ExposureCompensation ~= CONFIG.FULLBRIGHT_EXPOSURE then Lighting.ExposureCompensation = CONFIG.FULLBRIGHT_EXPOSURE end
+        if Lighting.EnvironmentDiffuseScale ~= 0 then Lighting.EnvironmentDiffuseScale = 0 end
+        if Lighting.EnvironmentSpecularScale ~= 0 then Lighting.EnvironmentSpecularScale = 0 end
+        if Lighting.ShadowSoftness ~= 0 then Lighting.ShadowSoftness = 0 end
+    end
 
-    if CONFIG.DISABLE_GLOBAL_SHADOWS then
-        safeSet(Lighting, "GlobalShadows", false)
+    if CONFIG.DISABLE_GLOBAL_SHADOWS and Lighting.GlobalShadows then
+        Lighting.GlobalShadows = false
     end
-    if CONFIG.DISABLE_ENVIRONMENT_DIFFUSE then
-        safeSet(Lighting, "EnvironmentDiffuseScale", 0)
+    if CONFIG.DISABLE_ENVIRONMENT_DIFFUSE and Lighting.EnvironmentDiffuseScale ~= 0 then
+        Lighting.EnvironmentDiffuseScale = 0
     end
-    if CONFIG.DISABLE_ENVIRONMENT_SPECULAR then
-        safeSet(Lighting, "EnvironmentSpecularScale", 0)
+    if CONFIG.DISABLE_ENVIRONMENT_SPECULAR and Lighting.EnvironmentSpecularScale ~= 0 then
+        Lighting.EnvironmentSpecularScale = 0
     end
     if CONFIG.DISABLE_OUTLINES then
-        safeSet(Lighting, "Outlines", false)
+        pcall(function() if Lighting.Outlines then Lighting.Outlines = false end end)
     end
     if CONFIG.FORCE_COMPATIBLE_LIGHTING then
-        safeSet(Lighting, "Technology", Enum.Technology.Compatibility)
-    end
-
-    if CONFIG.RENDER_DISTANCE_FOG then
-        safeSet(Lighting, "FogColor", CONFIG.FULLBRIGHT_AMBIENT)
-        safeSet(Lighting, "FogStart", CONFIG.FOG_START)
-        safeSet(Lighting, "FogEnd", CONFIG.FOG_END)
-    elseif CONFIG.DISABLE_FOG then
-        safeSet(Lighting, "FogStart", 0)
-        safeSet(Lighting, "FogEnd", 1000000)
-    end
-end
-
---──────────────────── Lights ────────────────────
-local function disableAllLights(obj)
-    if not CONFIG.DISABLE_ALL_LIGHTS then
-        return
-    end
-    if not obj:IsA("Light") then
-        return
-    end
-
-    safeSet(obj, "Enabled", false)
-    safeSet(obj, "Brightness", 0)
-    safeSet(obj, "Range", 0)
-    safeSet(obj, "Shadows", false)
-end
-
---──────────────────── Parts / materials ────────────────────
-local function flattenMaterial(obj)
-    if not CONFIG.SIMPLIFY_ALL_MATERIALS then
-        return
-    end
-    if not obj:IsA("BasePart") then
-        return
-    end
-
-    if CONFIG.FLATTEN_GLASS then
-        safe(function()
-            if obj.Material == Enum.Material.Glass then
-                obj.Material = Enum.Material.SmoothPlastic
-                if CONFIG.OPAQUE_GLASS then
-                    obj.Transparency = 0
-                end
+        pcall(function()
+            if Lighting.Technology ~= Enum.Technology.Compatibility then
+                Lighting.Technology = Enum.Technology.Compatibility
             end
         end)
     end
 
-    safeSet(obj, "Material", CONFIG.FLAT_MATERIAL)
-
-    if CONFIG.DISABLE_REFLECTANCE then
-        safeSet(obj, "Reflectance", 0)
-    end
-    if CONFIG.REMOVE_MATERIAL_VARIANT then
-        safeSet(obj, "MaterialVariant", "")
-    end
-    if CONFIG.DISABLE_PART_SHADOWS then
-        safeSet(obj, "CastShadow", false)
-    end
-
-    if CONFIG.FLATTEN_LEGACY_SURFACES then
-        safeSet(obj, "TopSurface", Enum.SurfaceType.Smooth)
-        safeSet(obj, "BottomSurface", Enum.SurfaceType.Smooth)
-        safeSet(obj, "FrontSurface", Enum.SurfaceType.Smooth)
-        safeSet(obj, "BackSurface", Enum.SurfaceType.Smooth)
-        safeSet(obj, "LeftSurface", Enum.SurfaceType.Smooth)
-        safeSet(obj, "RightSurface", Enum.SurfaceType.Smooth)
-    end
-end
-
-local function optimizeMeshes(obj)
-    if obj:IsA("MeshPart") then
-        if CONFIG.REMOVE_MESHPART_TEXTURES then
-            safeSet(obj, "TextureID", "")
+    if CONFIG.RENDER_DISTANCE_FOG then
+        Lighting.FogColor = CONFIG.FULLBRIGHT_AMBIENT
+        Lighting.FogStart = CONFIG.FOG_START
+        Lighting.FogEnd = CONFIG.FOG_END
+    elseif CONFIG.DISABLE_FOG then
+        if Lighting.FogEnd < 100000 then
+            Lighting.FogStart = 0
+            Lighting.FogEnd = 1000000
         end
-        if CONFIG.DISABLE_DOUBLE_SIDED_MESHES then
-            safeSet(obj, "DoubleSided", false)
-        end
-    end
-
-    if CONFIG.FORCE_LOW_RENDER_FIDELITY and (obj:IsA("MeshPart") or obj:IsA("UnionOperation")) then
-        safeSet(obj, "RenderFidelity", Enum.RenderFidelity.Performance)
-    end
-end
-
-local function optimizeSpecialMesh(obj)
-    if not obj:IsA("SpecialMesh") then
-        return
-    end
-    if CONFIG.REMOVE_SPECIALMESH_TEXTURES then
-        safeSet(obj, "TextureId", "")
-    end
-end
-
-local function optimizeSurfaceAppearance(obj)
-    if not CONFIG.REMOVE_SURFACE_APPEARANCE then
-        return
-    end
-    if not obj:IsA("SurfaceAppearance") then
-        return
-    end
-    safe(function()
-        obj:Destroy()
-    end)
-end
-
-local function optimizeTransparentPart(obj)
-    if not CONFIG.HIDE_ALMOST_INVISIBLE_PARTS then
-        return
-    end
-    if not obj:IsA("BasePart") then
-        return
-    end
-
-    safe(function()
-        if obj.Transparency >= CONFIG.INVISIBLE_THRESHOLD then
-            obj.LocalTransparencyModifier = 1
-        end
-    end)
-end
-
---──────────────────── Post effects / sky ────────────────────
-local function disablePostEffect(obj)
-    if not CONFIG.DISABLE_POST_EFFECTS then
-        return
-    end
-    if obj:IsA("PostEffect") then
-        safeSet(obj, "Enabled", false)
-    end
-end
-
-local function optimizeLightingChild(obj)
-    if obj:IsA("PostEffect") then
-        disablePostEffect(obj)
-        return
-    end
-
-    if obj:IsA("Atmosphere") and CONFIG.DISABLE_ATMOSPHERE then
-        safeSet(obj, "Density", 0)
-        safeSet(obj, "Offset", 0)
-        safeSet(obj, "Glare", 0)
-        safeSet(obj, "Haze", 0)
-        return
-    end
-
-    if obj:IsA("Clouds") and CONFIG.DISABLE_CLOUDS then
-        safeSet(obj, "Enabled", false)
-        safeSet(obj, "Cover", 0)
-        safeSet(obj, "Density", 0)
     end
 end
 
 --──────────────────── Terrain ────────────────────
 local function optimizeTerrain()
-    Terrain = Workspace:FindFirstChildOfClass("Terrain")
-    if not Terrain then
-        return
+    if not Terrain or not Terrain.Parent then
+        Terrain = Workspace:FindFirstChildOfClass("Terrain")
+        if not Terrain then return end
     end
 
     if CONFIG.DISABLE_TERRAIN_DECORATION then
-        safeSet(Terrain, "Decoration", false)
+        pcall(function()
+            if Terrain.Decoration then Terrain.Decoration = false end
+        end)
     end
     if CONFIG.DISABLE_WATER_REFLECTION then
-        safeSet(Terrain, "WaterReflectance", 0)
-        safeSet(Terrain, "WaterRefraction", 0)
+        if Terrain.WaterReflectance ~= 0 then Terrain.WaterReflectance = 0 end
+        if Terrain.WaterRefraction ~= 0 then Terrain.WaterRefraction = 0 end
     end
     if CONFIG.DISABLE_WATER_WAVES then
-        safeSet(Terrain, "WaterWaveSize", 0)
-        safeSet(Terrain, "WaterWaveSpeed", 0)
+        if Terrain.WaterWaveSize ~= 0 then Terrain.WaterWaveSize = 0 end
+        if Terrain.WaterWaveSpeed ~= 0 then Terrain.WaterWaveSpeed = 0 end
     end
     if CONFIG.CLEAR_TERRAIN then
         safe(function() Terrain:Clear() end)
     end
 end
 
---──────────────────── Particles ────────────────────
+--──────────────────── Tối ưu từng đối tượng (Không pcall thừa) ────────────────────
 local function isDustParticle(obj)
-    local name = string.lower(obj.Name)
-
-    local dustWords = {
-        "dust", "dusty", "dustcloud", "dust_cloud", "dustparticle", "dustparticleemitter",
-        "debris", "debrisfx", "debrisparticle", "ash", "ashparticle",
-        "mist", "mistparticle", "mistfx", "fog", "fogparticle",
-        "pollen", "pollenparticle", "sand", "sandparticle",
-        "dirt", "dirtparticle", "mote", "motes", "speck", "specks",
-        "ambientdust", "ambient_dust", "floatingdust", "floating_dust",
-        "grounddust", "ground_dust", "airdust", "air_dust",
-    }
-
-    for _, word in ipairs(dustWords) do
-        if string.find(name, word, 1, true) then
+    local name = string_lower(obj.Name)
+    for i = 1, #DUST_WORDS do
+        if string_find(name, DUST_WORDS[i], 1, true) then
             return true
         end
     end
-
     return false
 end
 
-local function minimizeParticle(obj)
-    if not obj:IsA("ParticleEmitter") then
-        return
-    end
+local function optimize(obj)
+    -- 1. BasePart (Chiếm 80% số lượng object trong map -> Kiểm tra đầu tiên)
+    if obj:IsA("BasePart") then
+        if CONFIG.SIMPLIFY_ALL_MATERIALS then
+            if CONFIG.FLATTEN_GLASS and obj.Material == GlassMaterial then
+                obj.Material = SmoothPlastic
+                if CONFIG.OPAQUE_GLASS and obj.Transparency ~= 0 then
+                    obj.Transparency = 0
+                end
+            elseif obj.Material ~= CONFIG.FLAT_MATERIAL then
+                obj.Material = CONFIG.FLAT_MATERIAL
+            end
 
-    -- MỚI: tắt hẳn toàn bộ particle
-    if CONFIG.DISABLE_ALL_PARTICLES then
-        safeSet(obj, "Enabled", false)
-        safeSet(obj, "Rate", 0)
-        safe(function() obj:Clear() end)
-        if CONFIG.REMOVE_VFX_TEXTURES then
-            safeSet(obj, "Texture", "")
+            if CONFIG.DISABLE_REFLECTANCE and obj.Reflectance ~= 0 then
+                obj.Reflectance = 0
+            end
+            if CONFIG.REMOVE_MATERIAL_VARIANT and obj.MaterialVariant ~= "" then
+                obj.MaterialVariant = ""
+            end
+            if CONFIG.DISABLE_PART_SHADOWS and obj.CastShadow then
+                obj.CastShadow = false
+            end
+            if CONFIG.FLATTEN_LEGACY_SURFACES then
+                if obj.TopSurface ~= SmoothSurface then obj.TopSurface = SmoothSurface end
+                if obj.BottomSurface ~= SmoothSurface then obj.BottomSurface = SmoothSurface end
+                if obj.FrontSurface ~= SmoothSurface then obj.FrontSurface = SmoothSurface end
+                if obj.BackSurface ~= SmoothSurface then obj.BackSurface = SmoothSurface end
+                if obj.LeftSurface ~= SmoothSurface then obj.LeftSurface = SmoothSurface end
+                if obj.RightSurface ~= SmoothSurface then obj.RightSurface = SmoothSurface end
+            end
+        end
+
+        if CONFIG.HIDE_ALMOST_INVISIBLE_PARTS and obj.Transparency >= CONFIG.INVISIBLE_THRESHOLD then
+            if obj.LocalTransparencyModifier ~= 1 then
+                obj.LocalTransparencyModifier = 1
+            end
+        end
+
+        if obj:IsA("MeshPart") then
+            if CONFIG.REMOVE_MESHPART_TEXTURES and obj.TextureID ~= "" then
+                obj.TextureID = ""
+            end
+            if CONFIG.DISABLE_DOUBLE_SIDED_MESHES and obj.DoubleSided then
+                obj.DoubleSided = false
+            end
+            if CONFIG.FORCE_LOW_RENDER_FIDELITY and obj.RenderFidelity ~= PerfFidelity then
+                obj.RenderFidelity = PerfFidelity
+            end
+        elseif obj:IsA("UnionOperation") then
+            if CONFIG.FORCE_LOW_RENDER_FIDELITY and obj.RenderFidelity ~= PerfFidelity then
+                obj.RenderFidelity = PerfFidelity
+            end
         end
         return
     end
 
-    if CONFIG.DISABLE_DUST and isDustParticle(obj) then
-        safeSet(obj, "Enabled", false)
-        safeSet(obj, "Rate", 0)
-        safe(function() obj:Clear() end)
-        return
-    end
-
-    if not CONFIG.ENABLE_EXTREME_PARTICLE_REDUCTION then
-        return
-    end
-
-    if CONFIG.REMOVE_VFX_TEXTURES then
-        safeSet(obj, "Texture", "")
-    end
-
-    safe(function() obj.Rate = math.min(obj.Rate, 2) end)
-    safeSet(obj, "Lifetime", NumberRange.new(0.08, 0.18))
-    safeSet(obj, "Size", NumberSequence.new(0.08))
-
-    if CONFIG.DISABLE_PARTICLE_MOTION then
-        safeSet(obj, "Speed", NumberRange.new(0, 0))
-        safeSet(obj, "Acceleration", Vector3.zero)
-        safeSet(obj, "VelocityInheritance", 0)
-        safeSet(obj, "Drag", 1)
-        safeSet(obj, "SpreadAngle", Vector2.zero)
-        safeSet(obj, "VelocitySpread", 0)
-    end
-
-    if CONFIG.DISABLE_PARTICLE_ROTATION then
-        safeSet(obj, "Rotation", NumberRange.new(0, 0))
-        safeSet(obj, "RotSpeed", NumberRange.new(0, 0))
-    end
-
-    safeSet(obj, "Squash", NumberSequence.new(0))
-    safeSet(obj, "ZOffset", 0)
-
-    if CONFIG.DISABLE_PARTICLE_LIGHTING then
-        safeSet(obj, "LightEmission", 0)
-        safeSet(obj, "LightInfluence", 1)
-        safeSet(obj, "Brightness", 0)
-    end
-
-    if CONFIG.DISABLE_FLIPBOOK_ANIMATION then
-        safeSet(obj, "FlipbookLayout", Enum.ParticleFlipbookLayout.None)
-        safeSet(obj, "FlipbookFramerate", NumberRange.new(0, 0))
-        safeSet(obj, "FlipbookStartRandom", false)
-    end
-
-    if CONFIG.REDUCE_PARTICLE_TRANSPARENCY then
-        safeSet(obj, "Transparency", NumberSequence.new(0))
-    end
-
-    safeSet(obj, "WindAffectsDrag", false)
-    safeSet(obj, "LockedToPart", false)
-    safeSet(obj, "Orientation", Enum.ParticleOrientation.FacingCamera)
-end
-
-local function minimizeBeam(obj)
-    if not obj:IsA("Beam") then
-        return
-    end
-
-    if CONFIG.DISABLE_BEAMS then
-        safeSet(obj, "Enabled", false)
-        return
-    end
-    if not CONFIG.ENABLE_EXTREME_BEAM_REDUCTION then
-        return
-    end
-
-    if CONFIG.REMOVE_VFX_TEXTURES then
-        safeSet(obj, "Texture", "")
-    end
-
-    safeSet(obj, "TextureSpeed", 0)
-    safeSet(obj, "Segments", 1)
-    safe(function() obj.Width0 = math.min(obj.Width0, 0.1) end)
-    safe(function() obj.Width1 = math.min(obj.Width1, 0.1) end)
-    safeSet(obj, "CurveSize0", 0)
-    safeSet(obj, "CurveSize1", 0)
-    safeSet(obj, "LightEmission", 0)
-    safeSet(obj, "LightInfluence", 1)
-    safeSet(obj, "Brightness", 0)
-    safeSet(obj, "Transparency", NumberSequence.new(0))
-end
-
-local function minimizeTrail(obj)
-    if not obj:IsA("Trail") then
-        return
-    end
-
-    if CONFIG.DISABLE_TRAILS then
-        safeSet(obj, "Enabled", false)
-        return
-    end
-    if not CONFIG.ENABLE_EXTREME_TRAIL_REDUCTION then
-        return
-    end
-
-    if CONFIG.REMOVE_VFX_TEXTURES then
-        safeSet(obj, "Texture", "")
-    end
-
-    safe(function() obj.Lifetime = math.min(obj.Lifetime, 0.05) end)
-    safeSet(obj, "MinLength", 0)
-    safeSet(obj, "WidthScale", NumberSequence.new(0.1))
-    safeSet(obj, "FaceCamera", true)
-    safeSet(obj, "LightEmission", 0)
-    safeSet(obj, "LightInfluence", 1)
-    safeSet(obj, "Brightness", 0)
-    safeSet(obj, "Transparency", NumberSequence.new(0))
-end
-
---──────────────────── VFX khác ────────────────────
-local function minimizeClassicVFX(obj)
-    if CONFIG.DISABLE_FIRE and obj:IsA("Fire") then
-        safeSet(obj, "Enabled", false)
-        safeSet(obj, "Heat", 0)
-        safeSet(obj, "Size", 0)
-        return
-    end
-
-    if CONFIG.DISABLE_SMOKE and obj:IsA("Smoke") then
-        safeSet(obj, "Enabled", false)
-        safeSet(obj, "Size", 0)
-        safeSet(obj, "Opacity", 0)
-        safeSet(obj, "RiseVelocity", 0)
-        return
-    end
-
-    if CONFIG.DISABLE_SPARKLES and obj:IsA("Sparkles") then
-        safeSet(obj, "Enabled", false)
-    end
-end
-
-local function optimizeSpecialEffects(obj)
-    if CONFIG.DISABLE_HIGHLIGHTS and obj:IsA("Highlight") then
-        safeSet(obj, "Enabled", false)
-    end
-    if CONFIG.DISABLE_FORCEFIELDS and obj:IsA("ForceField") then
-        safeSet(obj, "Visible", false)
-    end
-    if CONFIG.DISABLE_SELECTION_EFFECTS and obj:IsA("SelectionBox") then
-        safeSet(obj, "Visible", false)
-    end
-    if CONFIG.DISABLE_SELECTION_EFFECTS and obj:IsA("SelectionSphere") then
-        safeSet(obj, "Visible", false)
-    end
-end
-
---──────────────────── Decal / Texture ────────────────────
-local function optimizeDecalOrTexture(obj)
-    if not obj:IsA("Decal") and not obj:IsA("Texture") then
-        return
-    end
-
-    -- MỚI: làm mờ toàn bộ decal
-    if CONFIG.REMOVE_ALL_DECALS then
-        safeSet(obj, "Transparency", 1)
-        safeSet(obj, "LocalTransparencyModifier", 1)
-        return
-    end
-
-    if CONFIG.REDUCE_DECAL_TRANSPARENCY_EFFECTS then
-        safe(function()
+    -- 2. Decal & Texture
+    if obj:IsA("Decal") or obj:IsA("Texture") then
+        if CONFIG.REMOVE_ALL_DECALS then
+            if obj.Transparency ~= 1 then obj.Transparency = 1 end
+            if obj.LocalTransparencyModifier ~= 1 then obj.LocalTransparencyModifier = 1 end
+            return
+        end
+        if CONFIG.REDUCE_DECAL_TRANSPARENCY_EFFECTS then
             if obj.Transparency >= 0.985 then
                 obj.LocalTransparencyModifier = 1
             elseif obj.Transparency >= 0.8 then
                 obj.LocalTransparencyModifier = 0.5
             end
-        end)
-    end
-
-    if obj:IsA("Texture") then
-        safeSet(obj, "OffsetStudsU", 0)
-        safeSet(obj, "OffsetStudsV", 0)
-    end
-end
-
---──────────────────── GUI 3D / Humanoid ────────────────────
-local function optimizeMisc(obj)
-    if CONFIG.HIDE_NAME_TAGS and obj:IsA("Humanoid") then
-        safeSet(obj, "DisplayDistanceType", Enum.HumanoidDisplayDistanceType.None)
-        safeSet(obj, "HealthDisplayType", Enum.HumanoidHealthDisplayType.AlwaysOff)
-    end
-    if CONFIG.HIDE_BILLBOARD_GUIS and obj:IsA("BillboardGui") then
-        safeSet(obj, "Enabled", false)
-    end
-    if CONFIG.HIDE_SURFACE_GUIS and obj:IsA("SurfaceGui") then
-        safeSet(obj, "Enabled", false)
-    end
-end
-
---──────────────────── Tổng hợp ────────────────────
-local function optimize(obj)
-    disableAllLights(obj)
-    flattenMaterial(obj)
-    optimizeMeshes(obj)
-    optimizeSpecialMesh(obj)
-    optimizeTransparentPart(obj)
-    optimizeSurfaceAppearance(obj)
-    disablePostEffect(obj)
-    minimizeParticle(obj)
-    minimizeBeam(obj)
-    minimizeTrail(obj)
-    minimizeClassicVFX(obj)
-    optimizeSpecialEffects(obj)
-    optimizeDecalOrTexture(obj)
-    optimizeMisc(obj)
-end
-
-local function enforcePartFast(obj)
-    if CONFIG.DISABLE_PART_SHADOWS then
-        safeSet(obj, "CastShadow", false)
-    end
-    if CONFIG.SIMPLIFY_ALL_MATERIALS then
-        safeSet(obj, "Material", CONFIG.FLAT_MATERIAL)
-    end
-    if obj:IsA("MeshPart") then
-        if CONFIG.REMOVE_MESHPART_TEXTURES then
-            safeSet(obj, "TextureID", "")
         end
-        if CONFIG.FORCE_LOW_RENDER_FIDELITY then
-            safeSet(obj, "RenderFidelity", Enum.RenderFidelity.Performance)
+        if obj:IsA("Texture") then
+            obj.OffsetStudsU = 0
+            obj.OffsetStudsV = 0
         end
-        if CONFIG.DISABLE_DOUBLE_SIDED_MESHES then
-            safeSet(obj, "DoubleSided", false)
-        end
-    end
-end
-
---──────────────────── Camera ────────────────────
-local function optimizeCamera(camera)
-    if not camera then
         return
     end
 
-    for _, obj in ipairs(camera:GetChildren()) do
-        disablePostEffect(obj)
-        disableAllLights(obj)
+    -- 3. ParticleEmitter
+    if obj:IsA("ParticleEmitter") then
+        if CONFIG.DISABLE_ALL_PARTICLES or (CONFIG.DISABLE_DUST and isDustParticle(obj)) then
+            if obj.Enabled then obj.Enabled = false end
+            if obj.Rate ~= 0 then obj.Rate = 0 end
+            obj:Clear()
+            if CONFIG.REMOVE_VFX_TEXTURES and obj.Texture ~= "" then
+                obj.Texture = ""
+            end
+            return
+        end
+
+        if CONFIG.ENABLE_EXTREME_PARTICLE_REDUCTION then
+            if CONFIG.REMOVE_VFX_TEXTURES and obj.Texture ~= "" then obj.Texture = "" end
+            obj.Rate = math_min(obj.Rate, 2)
+            obj.Lifetime = NumberRange.new(0.08, 0.18)
+            obj.Size = NumberSequence.new(0.08)
+            if CONFIG.DISABLE_PARTICLE_MOTION then
+                obj.Speed = ZERO_NUM_RANGE
+                obj.Acceleration = ZERO_VEC3
+                obj.VelocityInheritance = 0
+                obj.Drag = 1
+                obj.SpreadAngle = ZERO_VEC2
+            end
+            if CONFIG.DISABLE_PARTICLE_ROTATION then
+                obj.Rotation = ZERO_NUM_RANGE
+                obj.RotSpeed = ZERO_NUM_RANGE
+            end
+            obj.Squash = ZERO_NUM_SEQ
+            obj.ZOffset = 0
+            if CONFIG.DISABLE_PARTICLE_LIGHTING then
+                obj.LightEmission = 0
+                obj.LightInfluence = 1
+                obj.Brightness = 0
+            end
+            if CONFIG.DISABLE_FLIPBOOK_ANIMATION then
+                obj.FlipbookLayout = FlipbookNone
+                obj.FlipbookFramerate = ZERO_NUM_RANGE
+                obj.FlipbookStartRandom = false
+            end
+            if CONFIG.REDUCE_PARTICLE_TRANSPARENCY then
+                obj.Transparency = ZERO_NUM_SEQ
+            end
+            obj.WindAffectsDrag = false
+            obj.LockedToPart = false
+            obj.Orientation = FacingCamera
+        end
+        return
     end
 
+    -- 4. Light
+    if obj:IsA("Light") then
+        if CONFIG.DISABLE_ALL_LIGHTS then
+            if obj.Enabled then obj.Enabled = false end
+            if obj.Brightness ~= 0 then obj.Brightness = 0 end
+            if obj.Range ~= 0 then obj.Range = 0 end
+            if obj.Shadows then obj.Shadows = false end
+        end
+        return
+    end
+
+    -- 5. SpecialMesh & SurfaceAppearance
+    if obj:IsA("SpecialMesh") then
+        if CONFIG.REMOVE_SPECIALMESH_TEXTURES and obj.TextureId ~= "" then
+            obj.TextureId = ""
+        end
+        return
+    end
+
+    if obj:IsA("SurfaceAppearance") then
+        if CONFIG.REMOVE_SURFACE_APPEARANCE then
+            pcall(function() obj:Destroy() end)
+        end
+        return
+    end
+
+    -- 6. Beam & Trail
+    if obj:IsA("Beam") then
+        if CONFIG.DISABLE_BEAMS then
+            if obj.Enabled then obj.Enabled = false end
+        elseif CONFIG.ENABLE_EXTREME_BEAM_REDUCTION then
+            if CONFIG.REMOVE_VFX_TEXTURES and obj.Texture ~= "" then obj.Texture = "" end
+            obj.TextureSpeed = 0
+            obj.Segments = 1
+            obj.Width0 = math_min(obj.Width0, 0.1)
+            obj.Width1 = math_min(obj.Width1, 0.1)
+            obj.CurveSize0 = 0
+            obj.CurveSize1 = 0
+            obj.LightEmission = 0
+            obj.LightInfluence = 1
+            obj.Brightness = 0
+            obj.Transparency = ZERO_NUM_SEQ
+        end
+        return
+    end
+
+    if obj:IsA("Trail") then
+        if CONFIG.DISABLE_TRAILS then
+            if obj.Enabled then obj.Enabled = false end
+        elseif CONFIG.ENABLE_EXTREME_TRAIL_REDUCTION then
+            if CONFIG.REMOVE_VFX_TEXTURES and obj.Texture ~= "" then obj.Texture = "" end
+            obj.Lifetime = math_min(obj.Lifetime, 0.05)
+            obj.MinLength = 0
+            obj.WidthScale = NumberSequence.new(0.1)
+            obj.FaceCamera = true
+            obj.LightEmission = 0
+            obj.LightInfluence = 1
+            obj.Brightness = 0
+            obj.Transparency = ZERO_NUM_SEQ
+        end
+        return
+    end
+
+    -- 7. Classic VFX & PostEffects
+    if obj:IsA("Fire") and CONFIG.DISABLE_FIRE then
+        obj.Enabled = false
+        obj.Heat = 0
+        obj.Size = 0
+        return
+    end
+    if obj:IsA("Smoke") and CONFIG.DISABLE_SMOKE then
+        obj.Enabled = false
+        obj.Size = 0
+        obj.Opacity = 0
+        obj.RiseVelocity = 0
+        return
+    end
+    if obj:IsA("Sparkles") and CONFIG.DISABLE_SPARKLES then
+        obj.Enabled = false
+        return
+    end
+    if obj:IsA("PostEffect") and CONFIG.DISABLE_POST_EFFECTS then
+        if obj.Enabled then obj.Enabled = false end
+        return
+    end
+
+    -- 8. Highlights / Selection / GUI 3D
+    if obj:IsA("Highlight") and CONFIG.DISABLE_HIGHLIGHTS then
+        obj.Enabled = false
+        return
+    end
+    if obj:IsA("ForceField") and CONFIG.DISABLE_FORCEFIELDS then
+        obj.Visible = false
+        return
+    end
+    if (obj:IsA("SelectionBox") or obj:IsA("SelectionSphere")) and CONFIG.DISABLE_SELECTION_EFFECTS then
+        obj.Visible = false
+        return
+    end
+    if obj:IsA("Humanoid") and CONFIG.HIDE_NAME_TAGS then
+        obj.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+        obj.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+        return
+    end
+    if obj:IsA("BillboardGui") and CONFIG.HIDE_BILLBOARD_GUIS then
+        obj.Enabled = false
+        return
+    end
+    if obj:IsA("SurfaceGui") and CONFIG.HIDE_SURFACE_GUIS then
+        obj.Enabled = false
+        return
+    end
+end
+
+local function optimizeLightingChild(obj)
+    if obj:IsA("PostEffect") and CONFIG.DISABLE_POST_EFFECTS then
+        if obj.Enabled then obj.Enabled = false end
+    elseif obj:IsA("Atmosphere") and CONFIG.DISABLE_ATMOSPHERE then
+        obj.Density = 0
+        obj.Offset = 0
+        obj.Glare = 0
+        obj.Haze = 0
+    elseif obj:IsA("Clouds") and CONFIG.DISABLE_CLOUDS then
+        obj.Enabled = false
+        obj.Cover = 0
+        obj.Density = 0
+    elseif obj:IsA("Light") and CONFIG.DISABLE_ALL_LIGHTS then
+        obj.Enabled = false
+    end
+end
+
+--──────────────────── Camera & Sự kiện ────────────────────
+local function optimizeCamera(camera)
+    if not camera then return end
+    for _, obj in ipairs(camera:GetChildren()) do
+        optimize(obj)
+    end
     track(camera.ChildAdded:Connect(function(obj)
-        task.defer(function()
-            if obj and obj.Parent == camera then
-                disablePostEffect(obj)
-                disableAllLights(obj)
-            end
-        end)
+        if obj and obj.Parent == camera then
+            optimize(obj)
+        end
     end))
 end
 
---──────────────────── Hàng đợi instance mới (batch, nhẹ máy) ────────────────────
 local pendingQueue = {}
 local pendingSet = {}
 
-local function enqueue(obj)
-    if pendingSet[obj] then
-        return
+track(Workspace.DescendantAdded:Connect(function(obj)
+    if not pendingSet[obj] then
+        pendingSet[obj] = true
+        pendingQueue[#pendingQueue + 1] = obj
     end
-    pendingSet[obj] = true
-    pendingQueue[#pendingQueue + 1] = obj
-end
-
-track(Workspace.DescendantAdded:Connect(enqueue))
-
-track(Lighting.ChildAdded:Connect(function(obj)
-    task.defer(function()
-        if obj and obj.Parent == Lighting then
-            optimizeLightingChild(obj)
-            disableAllLights(obj)
-        end
-    end)
 end))
+
+track(Lighting.ChildAdded:Connect(optimizeLightingChild))
 
 track(Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
-    task.defer(function()
-        optimizeCamera(Workspace.CurrentCamera)
-    end)
+    optimizeCamera(Workspace.CurrentCamera)
 end))
 
+--──────────────────── Luồng xử lý hàng đợi (Batching) ────────────────────
 task.spawn(function()
     while RUNNING do
         if #pendingQueue == 0 then
-            task.wait(0.03)
+            task_wait(0.05)
         else
             local batch = pendingQueue
             pendingQueue = {}
@@ -727,15 +584,15 @@ task.spawn(function()
                 if obj.Parent then
                     optimize(obj)
                 end
-                if i % 300 == 0 then
-                    task.wait()
+                if i % 400 == 0 then
+                    task_wait()
                 end
             end
         end
     end
 end)
 
---──────────────────── Khởi động ────────────────────
+--──────────────────── Khởi chạy ban đầu ────────────────────
 applyRenderSettings()
 forceLighting()
 optimizeTerrain()
@@ -748,82 +605,53 @@ optimizeCamera(Workspace.CurrentCamera)
 
 for _, obj in ipairs(Lighting:GetChildren()) do
     optimizeLightingChild(obj)
-    disableAllLights(obj)
 end
 
--- quét toàn bộ map lần đầu (chia nhỏ để không đơ máy)
+-- Quét toàn bộ map lần đầu (chia nhỏ 500 object/frame để không treo game)
 task.spawn(function()
     local descendants = Workspace:GetDescendants()
-    for i, obj in ipairs(descendants) do
+    for i = 1, #descendants do
         if not RUNNING then break end
-        optimize(obj)
-        if i % 400 == 0 then
-            task.wait()
+        local obj = descendants[i]
+        if obj.Parent then
+            optimize(obj)
+        end
+        if i % 500 == 0 then
+            task_wait()
         end
     end
 end)
 
---──────────────────── Vòng lặp ép buộc (nhanh, mỗi 0.5s) ────────────────────
+--──────────────────── Vòng lặp bảo trì tách biệt ────────────────────
+-- 1. Vòng lặp nhẹ: ép Lighting & Render Settings mỗi 1.5s (tốn ~0.01ms)
 task.spawn(function()
     while RUNNING do
+        task_wait(CONFIG.LIGHTING_ENFORCE_INTERVAL)
+        if not RUNNING then break end
         applyRenderSettings()
         forceLighting()
         optimizeTerrain()
-
         for _, obj in ipairs(Lighting:GetChildren()) do
             optimizeLightingChild(obj)
-            disableAllLights(obj)
         end
-
-        local camera = Workspace.CurrentCamera
-        if camera then
-            for _, obj in ipairs(camera:GetChildren()) do
-                disablePostEffect(obj)
-                disableAllLights(obj)
-            end
-        end
-
-        for _, obj in ipairs(Workspace:GetDescendants()) do
-            if obj:IsA("Light") then
-                disableAllLights(obj)
-            elseif obj:IsA("BasePart") then
-                enforcePartFast(obj)
-            elseif obj:IsA("ParticleEmitter") then
-                if CONFIG.DISABLE_ALL_PARTICLES then
-                    safeSet(obj, "Enabled", false)
-                    safeSet(obj, "Rate", 0)
-                end
-            elseif obj:IsA("PostEffect") then
-                disablePostEffect(obj)
-            elseif obj:IsA("Decal") then
-                if CONFIG.REMOVE_ALL_DECALS then
-                    safeSet(obj, "Transparency", 1)
-                    safeSet(obj, "LocalTransparencyModifier", 1)
-                end
-            end
-        end
-
-        task.wait(CONFIG.ENFORCE_INTERVAL)
     end
 end)
 
---──────────────────── Full sweep định kỳ (chặn game bật lại mọi thứ) ────────────────────
-if CONFIG.FULL_SWEEP_INTERVAL and CONFIG.FULL_SWEEP_INTERVAL > 0 then
-    task.spawn(function()
-        while RUNNING do
-            task.wait(CONFIG.FULL_SWEEP_INTERVAL)
+-- 2. Vòng lặp quét sâu định kỳ (mỗi 20s): phòng trường hợp game tự reset thuộc tính part
+task.spawn(function()
+    while RUNNING do
+        task_wait(CONFIG.FULL_SWEEP_INTERVAL)
+        if not RUNNING then break end
+        local descendants = Workspace:GetDescendants()
+        for i = 1, #descendants do
             if not RUNNING then break end
-
-            local descendants = Workspace:GetDescendants()
-            for i, obj in ipairs(descendants) do
-                if not RUNNING then break end
+            local obj = descendants[i]
+            if obj.Parent then
                 optimize(obj)
-                if i % 400 == 0 then
-                    task.wait()
-                end
+            end
+            if i % 600 == 0 then
+                task_wait()
             end
         end
-    end)
-end
-
-print("niggerboy")
+    end
+end)
